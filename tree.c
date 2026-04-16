@@ -179,8 +179,13 @@ static int write_tree_level(const Index *index, const char *prefix, ObjectID *id
         snprintf(entry->name, sizeof(entry->name), "%s", dir_name);
     }
 
-    (void)id_out;
-    return -1;
+    void *data = NULL;
+    size_t len = 0;
+    if (tree_serialize(&tree, &data, &len) != 0) return -1;
+
+    int rc = object_write(OBJ_TREE, data, len, id_out);
+    free(data);
+    return rc;
 }
 
 // Serialize a Tree struct into binary format for storage.
@@ -230,8 +235,7 @@ int tree_serialize(const Tree *tree, void **data_out, size_t *len_out) {
 //
 // Returns 0 on success, -1 on error.
 int tree_from_index(ObjectID *id_out) {
-    // TODO: Implement recursive tree building
-    // (See Lab Appendix for logical steps)
-    (void)id_out;
-    return -1;
+    Index index;
+    if (load_index_snapshot(&index) != 0) return -1;
+    return write_tree_level(&index, "", id_out);
 }
