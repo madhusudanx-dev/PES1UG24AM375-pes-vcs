@@ -114,6 +114,24 @@ int object_write(ObjectType type, const void *data, size_t len, ObjectID *id_out
     memcpy(full, header, (size_t)header_len);
     if (len > 0) memcpy(full + header_len, data, len);
 
+    compute_hash(full, full_len, id_out);
+    if (object_exists(id_out)) {
+        free(full);
+        return 0;
+    }
+
+    char hex[HASH_HEX_SIZE + 1];
+    char final_path[512];
+    char shard_dir[512];
+    char tmp_path[512];
+    hash_to_hex(id_out, hex);
+    snprintf(shard_dir, sizeof(shard_dir), "%s/%.2s", OBJECTS_DIR, hex);
+    object_path(id_out, final_path, sizeof(final_path));
+    if (snprintf(tmp_path, sizeof(tmp_path), "%s/.tmp-%s", shard_dir, hex + 2) >= (int)sizeof(tmp_path)) {
+        free(full);
+        return -1;
+    }
+
     free(full);
     return -1;
 }
