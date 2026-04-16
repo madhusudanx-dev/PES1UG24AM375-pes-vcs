@@ -132,6 +132,32 @@ static int tree_find_entry(const Tree *tree, const char *name) {
     return -1;
 }
 
+static int write_tree_level(const Index *index, const char *prefix, ObjectID *id_out) {
+    Tree tree = {0};
+    size_t prefix_len = strlen(prefix);
+
+    for (int i = 0; i < index->count; i++) {
+        const IndexEntry *idx = &index->entries[i];
+        if (prefix_len > 0 && strncmp(idx->path, prefix, prefix_len) != 0) continue;
+
+        const char *rest = idx->path + prefix_len;
+        if (*rest == '\0') continue;
+
+        const char *slash = strchr(rest, '/');
+        if (slash) continue;
+        if (tree_find_entry(&tree, rest) >= 0) continue;
+        if (tree.count >= MAX_TREE_ENTRIES) return -1;
+
+        TreeEntry *entry = &tree.entries[tree.count++];
+        entry->mode = idx->mode;
+        entry->hash = idx->hash;
+        snprintf(entry->name, sizeof(entry->name), "%s", rest);
+    }
+
+    (void)id_out;
+    return -1;
+}
+
 // Serialize a Tree struct into binary format for storage.
 // Caller must free(*data_out).
 // Returns 0 on success, -1 on error.
