@@ -1,0 +1,18 @@
+$ ./pes log
+commit 8944b84e53ae9500f6ff0753eea8c638565954d3f65002c0eb914d7c4db53a35
+Author: Madhusudan P. <PES1UG24AM375>
+Date:   1776356139
+
+    Add farewell
+
+commit 511af5f6f49e1750f3a474c1d5a84a759dd0f1ad4fb072aac6e177039167e112
+Author: Madhusudan P. <PES1UG24AM375>
+Date:   1776356139
+
+    Add world
+
+commit 3f599a01ee0df541554c3b490311deea066dccc8697ff2b6ba1a589d4c0c4d5d
+Author: Madhusudan P. <PES1UG24AM375>
+Date:   1776356139
+
+    Initial commit

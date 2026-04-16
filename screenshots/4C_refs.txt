@@ -1,0 +1,7 @@
+$ cat .pes/refs/heads/main
+$ cat .pes/HEAD
+HEAD:
+ref: refs/heads/main
+
+refs/heads/main:
+624f488e35df77c6f1a4f2e5ce7e533d35f2a7015466e6af6744463bb046184b
