@@ -211,7 +211,9 @@ int commit_create(const char *message, ObjectID *commit_id_out) {
     size_t len = 0;
     if (commit_serialize(&commit, &data, &len) != 0) return -1;
 
+    int rc = object_write(OBJ_COMMIT, data, len, commit_id_out);
     free(data);
-    (void)commit_id_out;
+    if (rc != 0) return -1;
+
     return -1;
 }
