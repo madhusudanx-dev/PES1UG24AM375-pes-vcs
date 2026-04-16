@@ -190,28 +190,40 @@ int index_load(Index *index) {
 //
 // Returns 0 on success, -1 on error.
 int index_save(const Index *index) {
-    Index sorted = *index;
-    qsort(sorted.entries, sorted.count, sizeof(IndexEntry), compare_index_entries);
+    Index *sorted = malloc(sizeof(Index));
+    if (!sorted) return -1;
+    *sorted = *index;
+    qsort(sorted->entries, sorted->count, sizeof(IndexEntry), compare_index_entries);
 
     FILE *f = fopen(INDEX_FILE ".tmp", "w");
-    if (!f) return -1;
+    if (!f) {
+        free(sorted);
+        return -1;
+    }
 
-    for (int i = 0; i < sorted.count; i++) {
+    for (int i = 0; i < sorted->count; i++) {
         char hex[HASH_HEX_SIZE + 1];
-        hash_to_hex(&sorted.entries[i].hash, hex);
+        hash_to_hex(&sorted->entries[i].hash, hex);
         fprintf(f, "%o %s %" PRIu64 " %u %s\n",
-                sorted.entries[i].mode, hex, sorted.entries[i].mtime_sec,
-                sorted.entries[i].size, sorted.entries[i].path);
+                sorted->entries[i].mode, hex, sorted->entries[i].mtime_sec,
+                sorted->entries[i].size, sorted->entries[i].path);
     }
 
     fflush(f);
     if (fsync(fileno(f)) != 0) {
         fclose(f);
+        free(sorted);
         return -1;
     }
 
-    if (fclose(f) != 0) return -1;
-    if (rename(INDEX_FILE ".tmp", INDEX_FILE) != 0) return -1;
+    if (fclose(f) != 0) {
+        free(sorted);
+        return -1;
+    }
+    if (rename(INDEX_FILE ".tmp", INDEX_FILE) != 0) {
+        free(sorted);
+        return -1;
+    }
 
     int dir_fd = open(PES_DIR, O_RDONLY | O_DIRECTORY);
     if (dir_fd >= 0) {
@@ -219,6 +231,7 @@ int index_save(const Index *index) {
         close(dir_fd);
     }
 
+    free(sorted);
     return 0;
 }
 
@@ -263,7 +276,7 @@ int index_add(Index *index, const char *path) {
         entry = &index->entries[index->count++];
     }
 
-    entry->mode = (st.st_mode & S_IXUSR) ? 0100755 : 0100644;
+    entry->mode = 0100644;
     entry->hash = blob_id;
     entry->mtime_sec = (uint64_t)st.st_mtime;
     entry->size = (uint32_t)st.st_size;
