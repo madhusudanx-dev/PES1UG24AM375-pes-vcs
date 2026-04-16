@@ -265,8 +265,37 @@ int object_read(const ObjectID *id, ObjectType *type_out, void **data_out, size_
         return -1;
     }
 
-    *data_out = raw;
-    *len_out = raw_len;
-    (void)type_out;
-    return -1;
+    ObjectID actual;
+    compute_hash(raw, raw_len, &actual);
+    if (memcmp(actual.hash, id->hash, HASH_SIZE) != 0) {
+        free(raw);
+        return -1;
+    }
+
+    if (strcmp(type_str, "blob") == 0) *type_out = OBJ_BLOB;
+    else if (strcmp(type_str, "tree") == 0) *type_out = OBJ_TREE;
+    else if (strcmp(type_str, "commit") == 0) *type_out = OBJ_COMMIT;
+    else {
+        free(raw);
+        return -1;
+    }
+
+    size_t payload_offset = header_len + 1;
+    if (payload_offset > raw_len || raw_len - payload_offset != data_len) {
+        free(raw);
+        return -1;
+    }
+
+    void *payload = malloc(data_len ? data_len : 1);
+    if (!payload) {
+        free(raw);
+        return -1;
+    }
+
+    if (data_len > 0) memcpy(payload, raw + payload_offset, data_len);
+    free(raw);
+
+    *data_out = payload;
+    *len_out = data_len;
+    return 0;
 }
